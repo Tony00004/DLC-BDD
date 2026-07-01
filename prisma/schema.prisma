@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  roles     String   // JSON array stocké sous forme de texte, ex: '["A","B"]'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  requests  Request[]
+}
+
+model Request {
+  id            Int            @id @default(autoincrement())
+  type          String         // "achat" | "activite" | "requisition"
+  title         String
+  status        String         // "soumise" | "acceptee" | "validee" | "commandee" | "partiellement_traitee" | "traitee" | "refusee" | "annulee"
+  requestNumber String?        // ex: "AM-2026-06-20-001" — affichage seulement
+  authorId      Int
+  authorName    String
+  date          String         // ISO date (YYYY-MM-DD)
+  formData      String         // JSON complet du formulaire (flexible selon le type)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  author        User           @relation(fields: [authorId], references: [id])
+  history       HistoryEntry[]
+}
+
+model HistoryEntry {
+  id           Int      @id @default(autoincrement())
+  requestId    Int
+  status       String
+  by           String
+  date         String
+  comment      String   @default("")
+  adminComment String   @default("")
+  createdAt    DateTime @default(now())
+
+  request      Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+}
+
+// Stockage clé-valeur pour tous les paramètres admin (formData flexible en JSON)
+model Setting {
+  key       String   @id
+  value     String   // JSON sérialisé
+  updatedAt DateTime @updatedAt
+}
