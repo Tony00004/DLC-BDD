@@ -1,8 +1,10 @@
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
 
 const router = Router();
 const prisma = new PrismaClient();
+const SALT_ROUNDS = 10;
 
 function serialize(u) {
   return { ...u, roles: JSON.parse(u.roles) };
@@ -26,7 +28,7 @@ router.post("/login", async (req, res, next) => {
       return res.status(400).json({ error: "Identifiants requis" });
     }
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || user.password !== password) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ error: "Identifiants incorrects" });
     }
     res.json(serialize(user));
@@ -42,8 +44,9 @@ router.post("/", async (req, res, next) => {
     if (!name || !email || !password) {
       return res.status(400).json({ error: "name, email et password sont requis" });
     }
+    const hashed = await bcrypt.hash(password, SALT_ROUNDS);
     const user = await prisma.user.create({
-      data: { name, email, password, roles: JSON.stringify(roles) },
+      data: { name, email, password: hashed, roles: JSON.stringify(roles) },
     });
     res.status(201).json(serialize(user));
   } catch (err) {

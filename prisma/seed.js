@@ -1,5 +1,7 @@
 const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
 const prisma = new PrismaClient();
+const SALT_ROUNDS = 10;
 
 const USERS = [
   { id: 1,  name: "Mario Dumont",    email: "mdupont",   password: "1234",  roles: JSON.stringify([]) },
@@ -55,7 +57,8 @@ async function main() {
   console.log("Initialisation de la base de données…");
 
   for (const u of USERS) {
-    await prisma.user.upsert({ where: { email: u.email }, update: {}, create: u });
+    const hashed = { ...u, password: await bcrypt.hash(u.password, SALT_ROUNDS) };
+    await prisma.user.upsert({ where: { email: u.email }, update: {}, create: hashed });
   }
   console.log(`${USERS.length} utilisateurs créés.`);
 
