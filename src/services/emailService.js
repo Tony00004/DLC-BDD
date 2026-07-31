@@ -66,11 +66,21 @@ async function sendEmail(to, subject, html) {
   }
 }
 
-function buildDigestHtml(recipientName, items, appUrl) {
-  const today = new Date().toLocaleDateString("fr-CA", {
-    weekday: "long", year: "numeric", month: "long", day: "numeric",
-  });
+function escapeHtml(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function fillTokensHtml(template, tokens) {
+  return String(template || "").replace(/\{\{(\w+)\}\}/g, (m, key) => (key in tokens ? escapeHtml(tokens[key]) : m));
+}
+
+function buildDigestHtml(items, appUrl, tokens, textConfig) {
+  const today = tokens.date;
   const totalCount = items.reduce((s, i) => s + i.count, 0);
+  const greeting = fillTokensHtml(textConfig.greetingTemplate, tokens);
+  const intro    = fillTokensHtml(textConfig.introTemplate, tokens);
+  const footer   = fillTokensHtml(textConfig.footerTemplate, tokens);
 
   const itemsHtml = items.map((item) => `
     <tr>
@@ -129,10 +139,10 @@ function buildDigestHtml(recipientName, items, appUrl) {
             <td style="background:#fff;padding:32px 36px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
 
               <p style="font-size:15px;color:#1f2937;margin:0 0 4px 0;">
-                Bonjour <strong>${recipientName}</strong>,
+                ${greeting}
               </p>
               <p style="font-size:13px;color:#6b7280;margin:0 0 24px 0;">
-                Voici votre r&eacute;capitulatif pour le <strong>${today}</strong>.
+                ${intro}
               </p>
 
               <!-- Compteur total -->
@@ -175,8 +185,7 @@ function buildDigestHtml(recipientName, items, appUrl) {
             <td style="background:#f9fafb;border:1px solid #e5e7eb;border-top:none;
                        border-radius:0 0 10px 10px;padding:16px 36px;text-align:center;">
               <p style="font-size:11px;color:#9ca3af;margin:0;line-height:1.6;">
-                Ce courriel est g&eacute;n&eacute;r&eacute; automatiquement par le syst&egrave;me DLC.<br>
-                Pour ne plus recevoir ces notifications, contactez votre administrateur.
+                ${footer}
               </p>
             </td>
           </tr>

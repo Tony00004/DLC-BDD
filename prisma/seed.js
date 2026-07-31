@@ -51,6 +51,16 @@ const DEFAULT_SETTINGS = [
     key: "serviceTypes",
     value: JSON.stringify(["Déménagement de local","Entretien et réparation","Fournitures de bureau","Installation d'équipement","Nettoyage spécial","Travaux d'aménagement","Autres (précisez)"]),
   },
+  {
+    key: "digestEmailConfig",
+    value: JSON.stringify({
+      enabledRoles: { A: true, A2: true, B: true, C1: true, C2: true, C3: true },
+      subjectTemplate:  "DLC — {{total}} demande(s) en attente · {{date}}",
+      greetingTemplate: "Bonjour {{nom}},",
+      introTemplate:    "Voici votre récapitulatif pour le {{date}}.",
+      footerTemplate:   "Ce courriel est généré automatiquement par le système DLC. Pour ne plus recevoir ces notifications, contactez votre administrateur.",
+    }),
+  },
 ];
 
 async function main() {
