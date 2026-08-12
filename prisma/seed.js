@@ -52,13 +52,37 @@ const DEFAULT_SETTINGS = [
     value: JSON.stringify(["Déménagement de local","Entretien et réparation","Fournitures de bureau","Installation d'équipement","Nettoyage spécial","Travaux d'aménagement","Autres (précisez)"]),
   },
   {
-    key: "digestEmailConfig",
+    key: "notificationConfig",
     value: JSON.stringify({
-      enabledRoles: { A: true, A2: true, B: true, C1: true, C2: true, C3: true },
-      subjectTemplate:  "DLC — {{total}} demande(s) en attente · {{date}}",
-      greetingTemplate: "Bonjour {{nom}},",
-      introTemplate:    "Voici votre récapitulatif pour le {{date}}.",
-      footerTemplate:   "Ce courriel est généré automatiquement par le système DLC. Pour ne plus recevoir ces notifications, contactez votre administrateur.",
+      requester: { mode: "each_stage" },
+      roles: {
+        A:  { enabled: true, mode: "immediate", time1: "07:30", time2: "13:00" },
+        A2: { enabled: true, mode: "immediate", time1: "07:30", time2: "13:00" },
+        B:  { enabled: true, mode: "immediate", time1: "07:30", time2: "13:00" },
+        C1: { enabled: true, mode: "immediate", time1: "07:30", time2: "13:00" },
+        C2: { enabled: true, mode: "immediate", time1: "07:30", time2: "13:00" },
+        C3: { enabled: true, mode: "immediate", time1: "07:30", time2: "13:00" },
+      },
+      templates: {
+        requester: {
+          subjectTemplate:  "DLC — {{titre}}",
+          greetingTemplate: "Bonjour {{nom}},",
+          introTemplate:    "La demande « {{titre}} » est maintenant : {{statut}}.",
+          footerTemplate:   "Ce courriel est généré automatiquement par le système DLC. Pour ne plus recevoir ces notifications, contactez votre administrateur.",
+        },
+        approverImmediate: {
+          subjectTemplate:  "DLC — {{titre}}",
+          greetingTemplate: "Bonjour {{nom}},",
+          introTemplate:    "Une demande nécessite votre attention : « {{titre}} » ({{role}}).",
+          footerTemplate:   "Ce courriel est généré automatiquement par le système DLC. Pour ne plus recevoir ces notifications, contactez votre administrateur.",
+        },
+        approverDigest: {
+          subjectTemplate:  "DLC — {{total}} demande(s) en attente · {{date}}",
+          greetingTemplate: "Bonjour {{nom}},",
+          introTemplate:    "Voici votre récapitulatif pour le {{date}}.",
+          footerTemplate:   "Ce courriel est généré automatiquement par le système DLC. Pour ne plus recevoir ces notifications, contactez votre administrateur.",
+        },
+      },
     }),
   },
 ];

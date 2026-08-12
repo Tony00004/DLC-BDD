@@ -13,7 +13,7 @@
     "db:studio": "prisma studio",
     "db:seed": "node prisma/seed.js",
     "db:seed-requests": "node prisma/seed-requests.js",
-    "digest:test": "node -e \"require('./src/jobs/morningDigest').runMorningDigest()\""
+    "digest:test": "node -e \"require('./src/jobs/notificationScheduler').runNotificationTick()\""
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

@@ -6,7 +6,7 @@ const requestsRouter = require("./routes/requests");
 const usersRouter    = require("./routes/users");
 const settingsRouter = require("./routes/settings");
 const errorHandler   = require("./middleware/errorHandler");
-const { scheduleMorningDigest } = require("./jobs/morningDigest");
+const { scheduleNotifications } = require("./jobs/notificationScheduler");
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -28,5 +28,5 @@ app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`DLC API démarrée sur http://localhost:${PORT}`);
-  scheduleMorningDigest();
+  scheduleNotifications();
 });

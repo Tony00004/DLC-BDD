@@ -82,6 +82,7 @@ function isPendingC3(request) {
 
 module.exports = {
   DEFAULT_WORKFLOW_CONFIG,
+  getApprovalStages,
   isPendingForRole,
   isPendingC1,
   isPendingC2,

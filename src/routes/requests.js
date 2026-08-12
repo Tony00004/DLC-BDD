@@ -1,5 +1,6 @@
 const { Router } = require("express");
 const { PrismaClient } = require("@prisma/client");
+const { loadNotificationConfig, sendImmediateIfNeeded, sendRequesterIfNeeded } = require("../utils/notify");
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -153,12 +154,31 @@ router.patch("/:id/action", async (req, res, next) => {
       },
       include: { history: { orderBy: { createdAt: "asc" } } },
     });
-    res.json(serialize(request));
+    const serialized = serialize(request);
+    res.json(serialized);
+
+    // Notifications par courriel — envoyées après la réponse HTTP pour ne pas
+    // ralentir l'action ; les erreurs d'envoi sont seulement journalisées.
+    notifyAfterAction(serialized, newStatus).catch((err) => console.error("[notify] erreur :", err.message));
   } catch (err) {
     if (err.code === "P2025") return res.status(404).json({ error: "Demande introuvable" });
     next(err);
   }
 });
+
+async function notifyAfterAction(request, newStatus) {
+  const [users, workflowSetting, config] = await Promise.all([
+    prisma.user.findMany(),
+    prisma.setting.findUnique({ where: { key: "workflowConfig" } }),
+    loadNotificationConfig(),
+  ]);
+  const workflowConfig = workflowSetting ? JSON.parse(workflowSetting.value) : undefined;
+
+  await Promise.all([
+    sendImmediateIfNeeded(request, newStatus, users, config, workflowConfig),
+    sendRequesterIfNeeded(request, newStatus, workflowConfig, config),
+  ]);
+}
 
 // PATCH /api/requests/:id/items — mettre à jour les items (commandé / reçu) sans changer le statut
 router.patch("/:id/items", async (req, res, next) => {
