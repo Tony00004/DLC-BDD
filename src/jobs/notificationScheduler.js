@@ -16,10 +16,13 @@ const prisma = new PrismaClient();
 const ROLE_COLORS = {
   A: "#0284c7", A2: "#2563eb", B: "#7c3aed",
   C1: "#ea580c", C2: "#0891b2", C3: "#16a34a",
+  C1_ACHAT: "#ea580c", C1_ACTIVITE: "#ea580c",
 };
 
 // Renvoie le nombre de demandes en attente pour un rôle donné, en suivant la
 // même logique que pendingA/pendingA2/.../pendingC3 dans dlc-app/src/views/Dashboard.jsx.
+// Le rôle C1 (agent administratif) peut être limité à un seul type de demande — voir
+// AdminView.jsx — d'où les cas C1_ACHAT/C1_ACTIVITE en plus du rôle générique C1.
 function countPendingForRole(role, user, roles, requests, workflowConfig) {
   const isAdmin = roles.includes("D");
 
@@ -42,6 +45,12 @@ function countPendingForRole(role, user, roles, requests, workflowConfig) {
 
     case "C1":
       return requests.filter((r) => isPendingC1(r, workflowConfig)).length;
+
+    case "C1_ACHAT":
+      return requests.filter((r) => r.type === "achat" && isPendingC1(r, workflowConfig)).length;
+
+    case "C1_ACTIVITE":
+      return requests.filter((r) => r.type === "activite" && isPendingC1(r, workflowConfig)).length;
 
     case "C2":
       return requests.filter((r) => isPendingC2(r, workflowConfig)).length;
@@ -88,7 +97,10 @@ async function runNotificationTick() {
       const dueItems = [];
 
       for (const role of roles) {
-        const roleCfg = config.roles[role];
+        // C1_ACHAT / C1_ACTIVITE (portée limitée de l'agent administratif) reprennent la
+        // cadence/heure configurée pour le rôle générique "C1" — un seul réglage à gérer
+        // pour l'administrateur, peu importe la portée attribuée à chaque personne.
+        const roleCfg = config.roles[role] || (role.startsWith("C1_") ? config.roles.C1 : undefined);
         if (!roleCfg || !roleCfg.enabled) continue;
         const times = roleCfg.mode === "daily1" ? [roleCfg.time1]
           : roleCfg.mode === "daily2" ? [roleCfg.time1, roleCfg.time2]

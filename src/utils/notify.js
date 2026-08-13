@@ -12,11 +12,12 @@ const prisma = new PrismaClient();
 const ROLE_LABELS = {
   A: "Approbateur", A2: "Approbateur +", B: "Vérificateur",
   C1: "Agent administratif", C2: "Magasinier", C3: "Concierge",
+  C1_ACHAT: "Agent administratif — Achat", C1_ACTIVITE: "Agent administratif — Activités",
 };
 
 const STATUS_LABELS = {
   soumise: "Soumise", acceptee: "Approuvée", acceptee2: "Approuvée (Approbateur +)", validee: "Vérifiée",
-  commandee: "En commande", partiellement_traitee: "Partiellement complétée", traitee: "Traitée",
+  commandee: "En commande", partiellement_traitee: "Partiellement reçue", traitee: "Traitée",
   refusee: "Refusée", annulee: "Annulée",
   validee_C2: "Attribuée au Magasinier", validee_C3: "Attribuée au Concierge",
 };
@@ -114,8 +115,18 @@ async function loadNotificationConfig() {
 // reprend le filtre par direction responsable déjà utilisé côté récapitulatif :
 // seule la direction assignée (ou tous les A si aucune direction n'est encore
 // assignée, ou les administrateurs) est notifiée.
+//
+// Le rôle C1 (agent administratif) peut être limité à un seul type de demande
+// (achat de matériel et/ou activités et sorties) — voir AdminView.jsx. Un compte
+// avec le rôle générique "C1" (jamais reconfiguré) reste notifié pour les deux types.
 function usersForRole(role, request, users) {
-  const matches = users.filter((u) => JSON.parse(u.roles || "[]").includes(role));
+  const matches = users.filter((u) => {
+    const roles = JSON.parse(u.roles || "[]");
+    if (role === "C1") {
+      return roles.includes("C1") || roles.includes("C1_" + String(request.type).toUpperCase());
+    }
+    return roles.includes(role);
+  });
   if (role !== "A") return matches;
   const directionResponsable = request.formData && request.formData.directionResponsable;
   if (!directionResponsable) return matches;
