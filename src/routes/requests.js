@@ -120,20 +120,21 @@ router.post("/", async (req, res, next) => {
 // PATCH /api/requests/:id/action — changer le statut (approbation, refus, etc.)
 router.patch("/:id/action", async (req, res, next) => {
   try {
-    const { newStatus, comment, adminComment, by, updatedRows } = req.body;
+    const { newStatus, comment, adminComment, by, updatedRows, numerosCommande } = req.body;
     if (!newStatus || !by) {
       return res.status(400).json({ error: "newStatus et by sont requis" });
     }
     const today = new Date().toISOString().slice(0, 10);
     const id = Number(req.params.id);
 
-    // Prépare la mise à jour du formData si des lignes sont fournies
+    // Prépare la mise à jour du formData si des lignes ou des numéros de commande sont fournis
     let formDataUpdate = undefined;
-    if (updatedRows) {
+    if (updatedRows || numerosCommande) {
       const existing = await prisma.request.findUnique({ where: { id } });
       if (!existing) return res.status(404).json({ error: "Demande introuvable" });
       const fd = JSON.parse(existing.formData);
-      fd._rows = updatedRows;
+      if (updatedRows) fd._rows = updatedRows;
+      if (numerosCommande) fd.numerosCommande = numerosCommande;
       formDataUpdate = JSON.stringify(fd);
     }
 
